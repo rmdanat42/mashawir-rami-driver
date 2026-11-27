@@ -4,91 +4,191 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>مشاوير خاصة رامي</title>
+<meta name="theme-color" content="#087b55">
+<title>عداد الأجرة الخاص بي</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#f2f4f7;font-family:Arial,sans-serif;color:#202b36}
-header{background:#087b55;color:white;padding:25px 18px;border-radius:0 0 22px 22px}
-h1{font-size:25px;margin:5px 0}
-main{padding:18px}
-.card{background:white;padding:18px;border-radius:16px;margin-bottom:15px;box-shadow:0 2px 9px #0000000c}
-button{border:0;border-radius:10px;padding:14px;font-size:16px;font-weight:bold;cursor:pointer}
-.online{background:#078653;color:white;width:100%}
-.offline{background:#777;color:white;width:100%}
-.accept{background:#087b55;color:white;width:100%;margin-top:10px}
-.reject{background:#eee;color:#333;width:100%;margin-top:8px}
-.info{color:#687581;font-size:14px}
-.big{font-size:25px;font-weight:bold}
-#map{background:#e0e9e5;height:160px;border-radius:12px;display:flex;align-items:center;justify-content:center;text-align:center}
+body{margin:0;background:#f1f4f7;font-family:Arial,sans-serif;color:#202b36}
+header{background:#087b55;color:white;padding:22px;text-align:center}
+main{padding:16px;max-width:500px;margin:auto}
+.card{background:white;padding:18px;border-radius:16px;margin-bottom:14px;box-shadow:0 2px 8px #0001}
+.money{text-align:center;font-size:42px;font-weight:bold;color:#087b55;padding:18px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;text-align:center}
+.value{font-size:25px;font-weight:bold;margin:10px}
+button{border:0;border-radius:10px;padding:15px;font-size:17px;font-weight:bold;width:100%;margin-top:9px}
+.start{background:#087b55;color:white}
+.stop{background:#b3261e;color:white}
+.smart{background:#e9f1ff;color:#164c91}
+.small{color:#687581;font-size:14px}
 </style>
 </head>
 <body>
 <header>
-<div>🚕 تطبيق السائق</div>
-<h1>مشاوير خاصة رامي</h1>
-<div>أهلاً بك يا كابتن</div>
+<h2>🚕 عداد الأجرة الخاص بي</h2>
+<div id="period">جاري تحديد التعرفة...</div>
 </header>
 <main>
 <div class="card">
-<h3>حالة السائق</h3>
-<p id="status">🔴 غير متصل</p>
-<button class="online" id="toggle" onclick="toggleStatus()">بدء استقبال الرحلات</button>
+<div class="small">الأجرة الحالية بالدينار الأردني</div>
+<div class="money" id="fare">0.000</div>
+<div class="stats">
+<div>
+المسافة
+<div class="value" id="distance">0.000</div>
+كم
+</div>
+<div>
+مدة الرحلة
+<div class="value" id="duration">00:00</div>
+دقيقة
+</div>
+</div>
 </div>
 
 <div class="card">
-<h3>📍 موقعي الحالي</h3>
-<div id="map">اضغط لتحديد موقعك عبر GPS</div>
-<button class="accept" onclick="getLocation()">تحديد موقعي</button>
-<p id="location" class="info">لم يتم تحديد الموقع بعد</p>
+<h3>التعرفة المعتمدة</h3>
+<p id="rates">النهارية: 39 قرشاً + 28 قرشاً/كم<br>الليلية: 40 قرشاً + 33 قرشاً/كم</p>
+<p class="small">تتغير تلقائياً عند الساعة 9 مساءً.</p>
 </div>
 
 <div class="card">
-<h3>🚖 طلب رحلة تجريبي</h3>
-<p class="info">هذا طلب تجريبي لا يمثل زبوناً حقيقياً</p>
-<p>📍 نقطة الانطلاق: موقع تجريبي</p>
-<p>🏁 الوجهة: موقع تجريبي</p>
-<p>💰 الأجرة: <span class="big">5.00 د.أ</span></p>
-<button class="accept" onclick="acceptTrip()">قبول الرحلة</button>
-<button class="reject" onclick="rejectTrip()">رفض الرحلة</button>
-<p id="result"></p>
+<h3>نوع الرحلة</h3>
+<button class="start" id="normal" onclick="setSmart(false)">تاكسي عادي</button>
+<button class="smart" id="smart" onclick="setSmart(true)">تطبيق ذكي (+20%)</button>
 </div>
 
 <div class="card">
-<h3>💵 أرباح الرحلات</h3>
-<p class="big" id="earnings">0.00 د.أ</p>
-<p class="info">إجمالي الأرباح التجريبية</p>
+<button class="start" id="start" onclick="startTrip()">▶ بدء الرحلة</button>
+<button class="stop" id="stop" onclick="stopTrip()" disabled>■ إنهاء الرحلة</button>
+<div id="status" class="small">العداد متوقف</div>
+</div>
+
+<div class="card">
+<h3>سجل الرحلات</h3>
+<div id="history">لا توجد رحلات محفوظة</div>
+<button onclick="clearHistory()" style="background:#eee">مسح السجل</button>
 </div>
 </main>
+
 <script>
-let isOnline=false;
-let earnings=0;
-function toggleStatus(){
-isOnline=!isOnline;
-document.getElementById("status").innerText=isOnline?"🟢 متصل ومستعد":"🔴 غير متصل";
-document.getElementById("toggle").innerText=isOnline?"إيقاف استقبال الرحلات":"بدء استقبال الرحلات";
-document.getElementById("toggle").className=isOnline?"offline":"online";
+let running=false, smart=false;
+let distance=0, startTime=0, elapsed=0;
+let watch=null, last=null, fareBase=0;
+let timer=null;
+
+const $=id=>document.getElementById(id);
+
+function night(){
+ let h=new Date().getHours();
+ return h>=21 || h<6;
 }
-function getLocation(){
-if(!navigator.geolocation){
-alert("المتصفح لا يدعم تحديد الموقع");
-return;
+function updatePeriod(){
+ $("period").textContent=night()?"التعرفة الليلية":"التعرفة النهارية";
 }
-navigator.geolocation.getCurrentPosition(p=>{
-let lat=p.coords.latitude;
-let lon=p.coords.longitude;
-document.getElementById("location").innerText="خط العرض: "+lat.toFixed(5)+" | خط الطول: "+lon.toFixed(5);
-document.getElementById("map").innerHTML='<a target="_blank" href="https://www.google.com/maps?q='+lat+','+lon+'">📍 افتح موقعي على خرائط Google</a>';
-},()=>alert("تعذر تحديد الموقع. تأكد من تشغيل GPS والسماح للموقع."));
+function calculate(){
+ let base=night()?0.400:0.390;
+ let rate=night()?0.330:0.280;
+ let amount=base+distance*rate;
+ if(smart) amount*=1.20;
+ $("fare").textContent=amount.toFixed(3);
+ $("distance").textContent=distance.toFixed(3);
 }
-function acceptTrip(){
-if(!isOnline){alert("يجب تشغيل استقبال الرحلات أولاً");return;}
-document.getElementById("result").innerText="تم قبول الطلب التجريبي بنجاح";
-earnings+=5;
-document.getElementById("earnings").innerText=earnings.toFixed(2)+" د.أ";
+function setSmart(v){
+ if(running)return;
+ smart=v;
+ $("normal").style.opacity=v?".55":"1";
+ $("smart").style.opacity=v?"1":".55";
+ calculate();
 }
-function rejectTrip(){
-document.getElementById("result").innerText="تم رفض الطلب التجريبي";
+function startTrip(){
+ if(!navigator.geolocation){
+ alert("GPS غير متوفر في هذا الهاتف");return;
+ }
+ if(!navigator.geolocation){
+ return;
+ }
+ if(!navigator.geolocation.watchPosition){
+ alert("خدمة الموقع غير مدعومة");return;
+ }
+ if(!confirm("هل تريد بدء الرحلة؟"))return;
+ running=true;
+ distance=0;elapsed=0;last=null;
+ startTime=Date.now();
+ fareBase=night()?0.400:0.390;
+ let rate=night()?0.330:0.280;
+ let selectedSmart=smart;
+ $("start").disabled=true;
+ $("stop").disabled=false;
+ $("status").textContent="بانتظار إشارة GPS...";
+ calculate();
+
+ watch=navigator.geolocation.watchPosition(pos=>{
+  if(!running)return;
+  let c=pos.coords;
+  if(c.accuracy>40)return;
+  let point={lat:c.latitude,lon:c.longitude};
+  if(last){
+   let d=meters(last,point)/1000;
+   if(d>0 && d<0.15)distance+=d;
+  }
+  last=point;
+  fareBase=selectedSmart?1.20:1;
+  $("status").textContent="GPS يعمل - تم تحديد الموقع";
+  calculate();
+ },err=>{
+  $("status").textContent="تعذر تحديد الموقع: "+err.message;
+ },{enableHighAccuracy:true,maximumAge:0,timeout:20000});
+
+ timer=setInterval(()=>{
+  elapsed=Math.floor((Date.now()-startTime)/1000);
+  $("duration").textContent=
+   String(Math.floor(elapsed/60)).padStart(2,"0")+":"+
+   String(elapsed%60).padStart(2,"0");
+  updatePeriod();
+ },1000);
 }
+function meters(a,b){
+ const r=6371000;
+ const rad=x=>x*Math.PI/180;
+ let x=rad(b.lat-a.lat),y=rad(b.lon-a.lon);
+ let z=Math.sin(x/2)**2+
+ Math.cos(rad(a.lat))*Math.cos(rad(b.lat))*Math.sin(y/2)**2;
+ return 2*r*Math.atan2(Math.sqrt(z),Math.sqrt(1-z));
+}
+function stopTrip(){
+ if(!running)return;
+ running=false;
+ navigator.geolocation.clearWatch(watch);
+ clearInterval(timer);
+ calculate();
+ let record={
+ date:new Date().toLocaleString("ar-JO"),
+ distance:distance.toFixed(3),
+ fare:$("fare").textContent,
+ smart:smart
+ };
+ let h=JSON.parse(localStorage.getItem("trips")||"[]");
+ h.unshift(record);
+ localStorage.setItem("trips",JSON.stringify(h));
+ $("start").disabled=false;
+ $("stop").disabled=true;
+ $("status").textContent="انتهت الرحلة وتم حفظها";
+ showHistory();
+}
+function showHistory(){
+ let h=JSON.parse(localStorage.getItem("trips")||"[]");
+ $("history").innerHTML=h.length?h.map(t=>
+ `<p>${t.date}<br>${t.distance} كم — ${t.fare} دينار ${t.smart?"(ذكي)":""}</p><hr>`
+ ).join(""):"لا توجد رحلات محفوظة";
+}
+function clearHistory(){
+ if(confirm("هل تريد مسح سجل الرحلات؟")){
+ localStorage.removeItem("trips");showHistory();
+ }
+}
+updatePeriod();
+showHistory();
+calculate();
 </script>
 </body>
 </html>
