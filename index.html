@@ -129,7 +129,7 @@ function startTrip(){
   let point={lat:c.latitude,lon:c.longitude};
   if(last){
    let d=meters(last,point)/1000;
-   if(d>0.01 && d<0.15)distance+=d;
+   if(d>0.003 && d<0.5)distance+=d;
   }
   last=point;
   fareBase=selectedSmart?1.20:1;
