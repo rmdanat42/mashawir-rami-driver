@@ -134,7 +134,7 @@ if(last){
   let d=meters(last,point)/1000;
   let seconds=Math.max((pos.timestamp-last.time)/1000,1);
   let speed=d*1000/seconds;
-  if(d>0.002 && speed<45){
+  if(d>0.0005 && speed<45){
     distance+=d;
   }
 }
