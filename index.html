@@ -123,30 +123,45 @@ function startTrip(){
  calculate();
 
  watch=navigator.geolocation.watchPosition(pos=>{
+pos=>{
   if(!running)return;
   let c=pos.coords;
-if(c.accuracy>50)return;
-let point={
-  lat:c.latitude,
-  lon:c.longitude
-};
-if(last){
-  let d=meters(last,point)/1000;
-  let seconds=Math.max((pos.timestamp-last.time)/1000,1);
-  let speed=d*1000/seconds;
-  if(d>0.0005 && speed<45){
-    distance+=d;
-  }
-}
+  if(c.accuracy>25)return;
+  let point={
+    lat:c.latitude,
+    lon:c.longitude
+  };
 
-last={
-  lat:c.latitude,
-  lon:c.longitude,
-  time:pos.timestamp
-};
+  if(last){
+    let d=meters(last,point);
+    let seconds=Math.max(
+      (pos.timestamp-last.time)/1000,1
+    );
+
+    let speed=d/seconds;
+
+    let minMove=Math.max(
+      4,(c.accuracy+last.accuracy)*0.25
+    );
+
+    if(d>minMove && speed<35){
+      distance+=d/1000;
+    }
+  }
+
+  last={
+    lat:c.latitude,
+    lon:c.longitude,
+    time:pos.timestamp,
+    accuracy:c.accuracy
+  };
+
   fareBase=selectedSmart?1.20:1;
-  $("status").textContent="GPS يعمل - تم تحديد الموقع";
+
+  $("status").textContent=
+    "يعمل - تم تحديد الموقع GPS";
   calculate();
+}
  },err=>{
   $("status").textContent="تعذر تحديد الموقع: "+err.message;
  },{enableHighAccuracy:true,maximumAge:0,timeout:20000});
